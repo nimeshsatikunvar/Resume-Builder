@@ -13,21 +13,22 @@ import tempfile
 import shutil
 from resume_analyzer import ResumeAnalyzer
 
-
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017/')
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client[os.environ.get('DB_NAME', 'resume_builder')]
 
-# Create the main app without a prefix
+# Initialize Resume Analyzer
+resume_analyzer = ResumeAnalyzer()
+
+# Create the main app
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
-
 
 # Define Models
 class StatusCheck(BaseModel):
@@ -38,10 +39,13 @@ class StatusCheck(BaseModel):
 class StatusCheckCreate(BaseModel):
     client_name: str
 
-# Add your routes to the router instead of directly to app
+class ATSRequest(BaseModel):
+    resume_data: Dict[str, Any]
+
+# Existing routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Resume Builder API"}
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):
@@ -54,6 +58,54 @@ async def create_status_check(input: StatusCheckCreate):
 async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
+
+# Resume Analysis Endpoints
+@api_router.post("/analyze-resume")
+async def analyze_resume(file: UploadFile = File(...)):
+    """Analyze uploaded resume (PDF or DOCX)"""
+    try:
+        # Validate file type
+        allowed_types = [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ]
+        if file.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=400,
+                detail="Only PDF and DOCX files are supported"
+            )
+        
+        # Save file temporarily
+        suffix = os.path.splitext(file.filename)[1]
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
+            content = await file.read()
+            temp_file.write(content)
+            temp_path = temp_file.name
+        
+        try:
+            # Analyze resume
+            result = await resume_analyzer.analyze_resume(temp_path, file.content_type)
+            return {"success": True, "data": result}
+        finally:
+            # Clean up temp file
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Resume analysis error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/calculate-ats-score")
+async def calculate_ats_score(request: ATSRequest):
+    """Calculate ATS score for existing resume data"""
+    try:
+        result = await resume_analyzer.calculate_ats_score(request.resume_data)
+        return {"success": True, "data": result}
+    except Exception as e:
+        logger.error(f"ATS calculation error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -72,6 +124,11 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+@app.on_event("startup")
+async def startup_db_client():
+    logger.info("Starting up...")
+    logger.info(f"MongoDB connected: {mongo_url}")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
