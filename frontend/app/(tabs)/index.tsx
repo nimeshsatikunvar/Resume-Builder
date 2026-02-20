@@ -132,11 +132,20 @@ export default function DashboardScreen() {
 
       <TouchableOpacity
         style={styles.fab}
-        onPress={handleCreateResume}
+        onPress={() => setShowCreateModal(true)}
         activeOpacity={0.8}
       >
         <Ionicons name="add" size={32} color="#fff" />
       </TouchableOpacity>
+
+      <InputModal
+        visible={showCreateModal}
+        title="New Resume"
+        message="Enter a title for your resume"
+        placeholder="e.g., Software Engineer Resume"
+        onSubmit={handleCreateResume}
+        onCancel={() => setShowCreateModal(false)}
+      />
     </View>
   );
 }
