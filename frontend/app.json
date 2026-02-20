@@ -37,6 +37,8 @@
       "expo-router",
       "expo-sqlite",
       "expo-document-picker",
+      "expo-print",
+      "expo-sharing",
       [
         "expo-splash-screen",
         {
@@ -49,6 +51,13 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id"
+      },
+      "backendUrl": "https://career-doc-scanner.preview.emergentagent.com/api",
+      "linkedinClientId": "77ffk20u0ujx1j"
     }
   }
 }
