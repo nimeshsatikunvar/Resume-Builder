@@ -11,7 +11,9 @@ load_dotenv()
 
 class ResumeAnalyzer:
     def __init__(self):
-        self.api_key = os.getenv('EMERGENT_LLM_KEY', 'sk-emergent-a2642FaE31f793aFcB')
+        self.api_key = os.getenv('EMERGENT_LLM_KEY')
+        if not self.api_key:
+            raise ValueError("EMERGENT_LLM_KEY environment variable is required")
     
     async def extract_text_from_pdf(self, file_path: str) -> str:
         """Extract text from PDF file"""
