@@ -300,15 +300,8 @@ export default function ResumeEditorScreen() {
 
       html += '</body></html>';
 
-      // Generate PDF
-      const options = {
-        html,
-        fileName: `resume_${title.replace(/\s+/g, '_')}`,
-        directory: 'Documents',
-      };
-
-      const file = await RNHTMLtoPDF.convert(options);
-      Alert.alert('Success', `PDF saved to: ${file.filePath}`);
+      // Generate PDF using platform-specific service
+      await generatePDFFile(html, `resume_${title}`);
     } catch (error) {
       console.error('PDF generation error:', error);
       Alert.alert('Error', 'Failed to generate PDF');
