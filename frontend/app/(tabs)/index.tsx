@@ -249,6 +249,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#8E8E93',
     textAlign: 'center',
+    marginBottom: 24,
+  },
+  uploadButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 16,
+  },
+  uploadButtonText: {
+    fontSize: 16,
+    color: '#fff',
+    fontWeight: '600',
   },
   fab: {
     position: 'absolute',
