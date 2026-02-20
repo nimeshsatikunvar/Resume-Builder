@@ -25,7 +25,6 @@ import {
   deleteEducation,
   deleteSkills,
 } from '../../services/databaseWrapper';
-import { generatePDF as generatePDFFile } from '../../services/pdfServiceWrapper';
 import { useResumeStore } from '../../store/useResumeStore';
 import LocalAIService from '../../services/LocalAIService';
 import ExperienceForm from '../../components/ExperienceForm';
