@@ -240,3 +240,32 @@ class ResumeAnalyzer:
                     "formatting_issues": []
                 }
             }
+    
+    async def improve_bullet_point(self, text: str) -> str:
+        """Improve a resume bullet point using AI Resume Writer brain"""
+        try:
+            # Resume Writer System Instructions (Pre-configured "Brain")
+            system_message = """You are an expert AI Resume Writer.
+Your goal: Transform casual text into professional, achievement-oriented bullet points.
+Rules:
+1. Use active verbs (e.g., 'Managed', 'Developed').
+2. Quantify results where possible (e.g., 'Increased sales by 20%').
+3. Keep it to one concise sentence per bullet.
+4. Do not use clichés like 'hard worker' or 'team player'.
+5. Return ONLY the improved text, no explanations."""
+
+            chat = LlmChat(
+                api_key=self.api_key,
+                session_id="bullet_improve",
+                system_message=system_message
+            ).with_model("openai", "gpt-5.1")
+            
+            prompt = f"Improve this resume bullet point: {text}"
+            
+            response = await chat.send_message(UserMessage(text=prompt))
+            return response.strip()
+        except Exception as e:
+            print(f"Bullet point improvement error: {e}")
+            # Return original text if AI fails
+            return text
+
