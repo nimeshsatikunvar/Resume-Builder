@@ -107,6 +107,61 @@ async def calculate_ats_score(request: ATSRequest):
         logger.error(f"ATS calculation error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# LinkedIn OAuth Endpoints
+@api_router.post("/linkedin/callback")
+async def linkedin_callback(data: dict):
+    """Handle LinkedIn OAuth callback"""
+    try:
+        import requests
+        
+        code = data.get('code')
+        redirect_uri = data.get('redirect_uri')
+        
+        if not code:
+            raise HTTPException(status_code=400, detail="Missing authorization code")
+        
+        # Exchange code for access token
+        token_url = "https://www.linkedin.com/oauth/v2/accessToken"
+        token_data = {
+            'grant_type': 'authorization_code',
+            'code': code,
+            'redirect_uri': redirect_uri,
+            'client_id': os.getenv('LINKEDIN_CLIENT_ID'),
+            'client_secret': os.getenv('LINKEDIN_CLIENT_SECRET'),
+        }
+        
+        token_response = requests.post(token_url, data=token_data)
+        if not token_response.ok:
+            raise HTTPException(status_code=400, detail="Failed to get access token")
+        
+        token_info = token_response.json()
+        access_token = token_info.get('access_token')
+        
+        # Get user profile
+        profile_url = "https://api.linkedin.com/v2/userinfo"
+        headers = {'Authorization': f'Bearer {access_token}'}
+        profile_response = requests.get(profile_url, headers=headers)
+        
+        if not profile_response.ok:
+            raise HTTPException(status_code=400, detail="Failed to get user profile")
+        
+        user_profile = profile_response.json()
+        
+        return {
+            "success": True,
+            "user": {
+                "name": user_profile.get('name'),
+                "email": user_profile.get('email'),
+                "picture": user_profile.get('picture'),
+                "linkedin_id": user_profile.get('sub'),
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"LinkedIn callback error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include the router in the main app
 app.include_router(api_router)
 
