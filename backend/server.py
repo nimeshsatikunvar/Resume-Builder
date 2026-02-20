@@ -110,6 +110,16 @@ async def calculate_ats_score(request: ATSRequest):
         logger.error(f"ATS calculation error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.post("/improve-bullet")
+async def improve_bullet_point(request: ImproveTextRequest):
+    """Improve a bullet point using AI with Resume Writer brain"""
+    try:
+        result = await resume_analyzer.improve_bullet_point(request.text)
+        return {"success": True, "improved_text": result}
+    except Exception as e:
+        logger.error(f"Bullet point improvement error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # LinkedIn OAuth Endpoints
 @api_router.post("/linkedin/callback")
 async def linkedin_callback(data: dict):
