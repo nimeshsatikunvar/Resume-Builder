@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import Constants from 'expo-constants';
 import { createResume, addExperience, addEducation, addSkills } from '../services/databaseWrapper';
+import AdScreen from '../components/AdScreen';
+import OnDeviceAIService from '../services/OnDeviceAIService';
 
 const BACKEND_URL = Platform.OS === 'web' 
   ? '/api' 
@@ -25,6 +27,11 @@ export default function UploadResumeScreen() {
   const [analyzing, setAnalyzing] = useState(false);
   const [selectedFile, setSelectedFile] = useState<any>(null);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
+  
+  // Ad screen states
+  const [showATSAd, setShowATSAd] = useState(false);
+  const [pendingAnalysisResult, setPendingAnalysisResult] = useState<any>(null);
+  const [aiSource, setAiSource] = useState<string>('cloud');
 
   const pickDocument = async () => {
     try {
@@ -36,6 +43,7 @@ export default function UploadResumeScreen() {
       if (result.assets && result.assets.length > 0) {
         setSelectedFile(result.assets[0]);
         setAnalysisResult(null);
+        setPendingAnalysisResult(null);
       }
     } catch (error) {
       console.error('Document picker error:', error);
@@ -51,33 +59,21 @@ export default function UploadResumeScreen() {
 
     setAnalyzing(true);
     try {
-      const formData = new FormData();
-      
-      if (Platform.OS === 'web') {
-        // Web: Use the file directly
-        const response = await fetch(selectedFile.uri);
-        const blob = await response.blob();
-        formData.append('file', blob, selectedFile.name);
+      // Use OnDeviceAIService for analysis
+      const result = await OnDeviceAIService.analyzeResumeFile(
+        selectedFile.uri,
+        selectedFile.mimeType,
+        selectedFile.name
+      );
+
+      if (result.success && result.data) {
+        // Store result and show ad screen
+        setPendingAnalysisResult(result.data);
+        setAiSource(result.source);
+        setShowATSAd(true);
       } else {
-        // Native: Use file URI
-        formData.append('file', {
-          uri: selectedFile.uri,
-          type: selectedFile.mimeType,
-          name: selectedFile.name,
-        } as any);
+        throw new Error(result.error || 'Failed to analyze resume');
       }
-
-      const uploadResponse = await fetch(`${BACKEND_URL}/analyze-resume`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error('Failed to analyze resume');
-      }
-
-      const result = await uploadResponse.json();
-      setAnalysisResult(result.data);
     } catch (error) {
       console.error('Analysis error:', error);
       Alert.alert('Error', 'Failed to analyze resume. Please try again.');
@@ -85,6 +81,15 @@ export default function UploadResumeScreen() {
       setAnalyzing(false);
     }
   };
+
+  // Called when ad screen completes
+  const handleATSAdComplete = useCallback(() => {
+    setShowATSAd(false);
+    if (pendingAnalysisResult) {
+      setAnalysisResult(pendingAnalysisResult);
+      setPendingAnalysisResult(null);
+    }
+  }, [pendingAnalysisResult]);
 
   const createResumeFromAnalysis = async () => {
     if (!analysisResult) return;
@@ -176,6 +181,14 @@ export default function UploadResumeScreen() {
         }}
       />
 
+      {/* ATS Analysis Ad Screen - 10 seconds */}
+      <AdScreen
+        visible={showATSAd}
+        type="ats"
+        duration={10}
+        onComplete={handleATSAdComplete}
+      />
+
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
         <View style={styles.uploadSection}>
           <View style={styles.iconContainer}>
@@ -229,6 +242,18 @@ export default function UploadResumeScreen() {
 
         {analysisResult && (
           <View style={styles.resultsSection}>
+            {/* AI Source Badge */}
+            <View style={styles.aiSourceBadge}>
+              <Ionicons 
+                name={aiSource === 'on-device' ? 'phone-portrait' : 'cloud'} 
+                size={14} 
+                color="#fff" 
+              />
+              <Text style={styles.aiSourceText}>
+                {aiSource === 'on-device' ? 'Analyzed On-Device' : 'Analyzed via Cloud AI'}
+              </Text>
+            </View>
+
             <View style={styles.scoreCard}>
               <Text style={styles.scoreLabel}>ATS Optimization Score</Text>
               <Text style={[styles.scoreValue, { color: getScoreColor(analysisResult.ats_score || 0) }]}>
@@ -419,6 +444,22 @@ const styles = StyleSheet.create({
   },
   resultsSection: {
     marginTop: 8,
+  },
+  aiSourceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    alignSelf: 'center',
+    marginBottom: 16,
+    gap: 6,
+  },
+  aiSourceText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '500',
   },
   scoreCard: {
     backgroundColor: '#fff',
