@@ -3,14 +3,18 @@ import { Platform } from 'react-native';
 // Conditionally import SQLite only on native platforms
 let SQLite: any = null;
 if (Platform.OS !== 'web') {
-  SQLite = require('expo-sqlite');
+  try {
+    SQLite = require('expo-sqlite');
+  } catch (e) {
+    console.warn('SQLite not available:', e);
+  }
 }
 
 // Database instance
 let db: any = null;
 
-// Web fallback - in-memory storage
-let webStorage: any = {
+// Web fallback - in-memory storage with AsyncStorage-like interface
+const webStorage: any = {
   profiles: [],
   resumes: [],
   experiences: [],
@@ -26,7 +30,7 @@ let webStorage: any = {
 };
 
 export const initDatabase = async () => {
-  if (Platform.OS === 'web') {
+  if (Platform.OS === 'web' || !SQLite) {
     console.log('Running on web - using in-memory storage');
     return null;
   }
@@ -104,43 +108,31 @@ export const initDatabase = async () => {
 };
 
 export const getDatabase = () => {
+  if (Platform.OS === 'web' || !SQLite) {
+    return null; // Use web storage functions instead
+  }
   if (!db) {
     throw new Error('Database not initialized. Call initDatabase first.');
   }
   return db;
 };
 
-// Profile operations
-export const createProfile = async (profile: {
-  name: string;
-  email?: string;
-  phone?: string;
-  location?: string;
-  summary?: string;
-}) => {
-  const database = getDatabase();
-  const result = await database.runAsync(
-    'INSERT INTO profiles (name, email, phone, location, summary) VALUES (?, ?, ?, ?, ?)',
-    [profile.name, profile.email || '', profile.phone || '', profile.location || '', profile.summary || '']
-  );
-  return result.lastInsertRowId;
-};
-
-export const getProfile = async (id: number) => {
-  const database = getDatabase();
-  return await database.getFirstAsync('SELECT * FROM profiles WHERE id = ?', [id]);
-};
-
-export const updateProfile = async (id: number, profile: any) => {
-  const database = getDatabase();
-  await database.runAsync(
-    'UPDATE profiles SET name = ?, email = ?, phone = ?, location = ?, summary = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-    [profile.name, profile.email, profile.phone, profile.location, profile.summary, id]
-  );
-};
-
 // Resume operations
 export const createResume = async (resume: { profile_id?: number; title: string }) => {
+  if (Platform.OS === 'web' || !db) {
+    const id = webStorage.nextIds.resumes++;
+    const now = new Date().toISOString();
+    const newResume = {
+      id,
+      profile_id: resume.profile_id || null,
+      title: resume.title,
+      created_at: now,
+      updated_at: now,
+    };
+    webStorage.resumes.push(newResume);
+    return id;
+  }
+
   const database = getDatabase();
   const result = await database.runAsync(
     'INSERT INTO resumes (profile_id, title) VALUES (?, ?)',
@@ -150,16 +142,35 @@ export const createResume = async (resume: { profile_id?: number; title: string 
 };
 
 export const getAllResumes = async () => {
+  if (Platform.OS === 'web' || !db) {
+    return [...webStorage.resumes].sort((a, b) => 
+      new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+    );
+  }
+
   const database = getDatabase();
   return await database.getAllAsync('SELECT * FROM resumes ORDER BY updated_at DESC');
 };
 
 export const getResume = async (id: number) => {
+  if (Platform.OS === 'web' || !db) {
+    return webStorage.resumes.find((r: any) => r.id === id);
+  }
+
   const database = getDatabase();
   return await database.getFirstAsync('SELECT * FROM resumes WHERE id = ?', [id]);
 };
 
 export const updateResume = async (id: number, title: string) => {
+  if (Platform.OS === 'web' || !db) {
+    const resume = webStorage.resumes.find((r: any) => r.id === id);
+    if (resume) {
+      resume.title = title;
+      resume.updated_at = new Date().toISOString();
+    }
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync(
     'UPDATE resumes SET title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
@@ -168,6 +179,14 @@ export const updateResume = async (id: number, title: string) => {
 };
 
 export const deleteResume = async (id: number) => {
+  if (Platform.OS === 'web' || !db) {
+    webStorage.resumes = webStorage.resumes.filter((r: any) => r.id !== id);
+    webStorage.experiences = webStorage.experiences.filter((e: any) => e.resume_id !== id);
+    webStorage.education = webStorage.education.filter((e: any) => e.resume_id !== id);
+    webStorage.skills = webStorage.skills.filter((s: any) => s.resume_id !== id);
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync('DELETE FROM resumes WHERE id = ?', [id]);
 };
@@ -183,6 +202,22 @@ export const addExperience = async (experience: {
   current?: boolean;
   description?: string;
 }) => {
+  if (Platform.OS === 'web' || !db) {
+    const id = webStorage.nextIds.experiences++;
+    const newExp = {
+      id,
+      ...experience,
+      location: experience.location || '',
+      start_date: experience.start_date || '',
+      end_date: experience.end_date || '',
+      current: experience.current || false,
+      description: experience.description || '',
+      created_at: new Date().toISOString(),
+    };
+    webStorage.experiences.push(newExp);
+    return id;
+  }
+
   const database = getDatabase();
   const result = await database.runAsync(
     'INSERT INTO experiences (resume_id, title, company, location, start_date, end_date, current, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -201,11 +236,25 @@ export const addExperience = async (experience: {
 };
 
 export const getExperiences = async (resumeId: number) => {
+  if (Platform.OS === 'web' || !db) {
+    return webStorage.experiences
+      .filter((e: any) => e.resume_id === resumeId)
+      .sort((a: any, b: any) => (b.start_date || '').localeCompare(a.start_date || ''));
+  }
+
   const database = getDatabase();
   return await database.getAllAsync('SELECT * FROM experiences WHERE resume_id = ? ORDER BY start_date DESC', [resumeId]);
 };
 
 export const updateExperience = async (id: number, experience: any) => {
+  if (Platform.OS === 'web' || !db) {
+    const exp = webStorage.experiences.find((e: any) => e.id === id);
+    if (exp) {
+      Object.assign(exp, experience);
+    }
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync(
     'UPDATE experiences SET title = ?, company = ?, location = ?, start_date = ?, end_date = ?, current = ?, description = ? WHERE id = ?',
@@ -223,6 +272,11 @@ export const updateExperience = async (id: number, experience: any) => {
 };
 
 export const deleteExperience = async (id: number) => {
+  if (Platform.OS === 'web' || !db) {
+    webStorage.experiences = webStorage.experiences.filter((e: any) => e.id !== id);
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync('DELETE FROM experiences WHERE id = ?', [id]);
 };
@@ -237,6 +291,21 @@ export const addEducation = async (education: {
   end_date?: string;
   description?: string;
 }) => {
+  if (Platform.OS === 'web' || !db) {
+    const id = webStorage.nextIds.education++;
+    const newEdu = {
+      id,
+      ...education,
+      location: education.location || '',
+      start_date: education.start_date || '',
+      end_date: education.end_date || '',
+      description: education.description || '',
+      created_at: new Date().toISOString(),
+    };
+    webStorage.education.push(newEdu);
+    return id;
+  }
+
   const database = getDatabase();
   const result = await database.runAsync(
     'INSERT INTO education (resume_id, degree, institution, location, start_date, end_date, description) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -254,11 +323,25 @@ export const addEducation = async (education: {
 };
 
 export const getEducation = async (resumeId: number) => {
+  if (Platform.OS === 'web' || !db) {
+    return webStorage.education
+      .filter((e: any) => e.resume_id === resumeId)
+      .sort((a: any, b: any) => (b.start_date || '').localeCompare(a.start_date || ''));
+  }
+
   const database = getDatabase();
   return await database.getAllAsync('SELECT * FROM education WHERE resume_id = ? ORDER BY start_date DESC', [resumeId]);
 };
 
 export const updateEducation = async (id: number, education: any) => {
+  if (Platform.OS === 'web' || !db) {
+    const edu = webStorage.education.find((e: any) => e.id === id);
+    if (edu) {
+      Object.assign(edu, education);
+    }
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync(
     'UPDATE education SET degree = ?, institution = ?, location = ?, start_date = ?, end_date = ?, description = ? WHERE id = ?',
@@ -275,6 +358,11 @@ export const updateEducation = async (id: number, education: any) => {
 };
 
 export const deleteEducation = async (id: number) => {
+  if (Platform.OS === 'web' || !db) {
+    webStorage.education = webStorage.education.filter((e: any) => e.id !== id);
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync('DELETE FROM education WHERE id = ?', [id]);
 };
@@ -285,6 +373,17 @@ export const addSkills = async (skills: {
   category: string;
   skills_list: string;
 }) => {
+  if (Platform.OS === 'web' || !db) {
+    const id = webStorage.nextIds.skills++;
+    const newSkills = {
+      id,
+      ...skills,
+      created_at: new Date().toISOString(),
+    };
+    webStorage.skills.push(newSkills);
+    return id;
+  }
+
   const database = getDatabase();
   const result = await database.runAsync(
     'INSERT INTO skills (resume_id, category, skills_list) VALUES (?, ?, ?)',
@@ -294,11 +393,24 @@ export const addSkills = async (skills: {
 };
 
 export const getSkills = async (resumeId: number) => {
+  if (Platform.OS === 'web' || !db) {
+    return webStorage.skills.filter((s: any) => s.resume_id === resumeId);
+  }
+
   const database = getDatabase();
   return await database.getAllAsync('SELECT * FROM skills WHERE resume_id = ?', [resumeId]);
 };
 
 export const updateSkills = async (id: number, category: string, skillsList: string) => {
+  if (Platform.OS === 'web' || !db) {
+    const skill = webStorage.skills.find((s: any) => s.id === id);
+    if (skill) {
+      skill.category = category;
+      skill.skills_list = skillsList;
+    }
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync(
     'UPDATE skills SET category = ?, skills_list = ? WHERE id = ?',
@@ -307,6 +419,70 @@ export const updateSkills = async (id: number, category: string, skillsList: str
 };
 
 export const deleteSkills = async (id: number) => {
+  if (Platform.OS === 'web' || !db) {
+    webStorage.skills = webStorage.skills.filter((s: any) => s.id !== id);
+    return;
+  }
+
   const database = getDatabase();
   await database.runAsync('DELETE FROM skills WHERE id = ?', [id]);
+};
+
+// Profile operations (for future use)
+export const createProfile = async (profile: {
+  name: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  summary?: string;
+}) => {
+  if (Platform.OS === 'web' || !db) {
+    const id = webStorage.nextIds.profiles++;
+    const now = new Date().toISOString();
+    const newProfile = {
+      id,
+      ...profile,
+      email: profile.email || '',
+      phone: profile.phone || '',
+      location: profile.location || '',
+      summary: profile.summary || '',
+      created_at: now,
+      updated_at: now,
+    };
+    webStorage.profiles.push(newProfile);
+    return id;
+  }
+
+  const database = getDatabase();
+  const result = await database.runAsync(
+    'INSERT INTO profiles (name, email, phone, location, summary) VALUES (?, ?, ?, ?, ?)',
+    [profile.name, profile.email || '', profile.phone || '', profile.location || '', profile.summary || '']
+  );
+  return result.lastInsertRowId;
+};
+
+export const getProfile = async (id: number) => {
+  if (Platform.OS === 'web' || !db) {
+    return webStorage.profiles.find((p: any) => p.id === id);
+  }
+
+  const database = getDatabase();
+  return await database.getFirstAsync('SELECT * FROM profiles WHERE id = ?', [id]);
+};
+
+export const updateProfile = async (id: number, profile: any) => {
+  if (Platform.OS === 'web' || !db) {
+    const prof = webStorage.profiles.find((p: any) => p.id === id);
+    if (prof) {
+      Object.assign(prof, profile);
+      prof.updated_at = new Date().toISOString();
+    }
+    return;
+  }
+
+  const database = getDatabase();
+  await database.runAsync(
+    'UPDATE profiles SET name = ?, email = ?, phone = ?, location = ?, summary = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+    [profile.name, profile.email, profile.phone, profile.location, profile.summary, id]
+  );
 };
