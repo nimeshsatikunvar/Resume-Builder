@@ -205,6 +205,9 @@ export default function ResumeEditorScreen() {
 
   const generatePDF = async () => {
     try {
+      // Dynamically import PDF service
+      const { generatePDF: generatePDFFile } = await import('../../services/pdfServiceWrapper');
+      
       let html = `
         <html>
           <head>
