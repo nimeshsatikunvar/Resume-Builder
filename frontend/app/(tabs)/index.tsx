@@ -12,11 +12,13 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getAllResumes, deleteResume, createResume } from '../../services/databaseWrapper';
 import { useResumeStore } from '../../store/useResumeStore';
+import InputModal from '../../components/InputModal';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { resumes, setResumes } = useResumeStore();
   const [refreshing, setRefreshing] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
     loadResumes();
@@ -38,23 +40,16 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
-  const handleCreateResume = async () => {
-    Alert.prompt(
-      'New Resume',
-      'Enter a title for your resume',
-      async (title) => {
-        if (title && title.trim()) {
-          try {
-            const id = await createResume({ title: title.trim() });
-            await loadResumes();
-            router.push(`/resume/${id}`);
-          } catch (error) {
-            console.error('Error creating resume:', error);
-            Alert.alert('Error', 'Failed to create resume');
-          }
-        }
-      }
-    );
+  const handleCreateResume = async (title: string) => {
+    try {
+      const id = await createResume({ title });
+      await loadResumes();
+      setShowCreateModal(false);
+      router.push(`/resume/${id}`);
+    } catch (error) {
+      console.error('Error creating resume:', error);
+      Alert.alert('Error', 'Failed to create resume');
+    }
   };
 
   const handleDeleteResume = (id: number, title: string) => {
