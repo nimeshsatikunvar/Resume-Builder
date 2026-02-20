@@ -26,7 +26,14 @@ export default function LoginScreen() {
       if (Platform.OS === 'web') {
         // Web: Redirect to LinkedIn OAuth
         const redirectUri = encodeURIComponent(window.location.origin + '/auth/linkedin/callback');
-        const clientId = '77ffk20u0ujx1j';
+        const clientId = process.env.EXPO_PUBLIC_LINKEDIN_CLIENT_ID || Constants.expoConfig?.extra?.linkedinClientId;
+        
+        if (!clientId) {
+          Alert.alert('Error', 'LinkedIn client ID not configured');
+          setLoading(false);
+          return;
+        }
+        
         const scope = 'openid profile email';
         const state = Math.random().toString(36).substring(7);
         
