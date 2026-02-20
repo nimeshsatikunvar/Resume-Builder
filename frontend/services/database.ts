@@ -39,13 +39,19 @@ const webStorage: any = {
 };
 
 export const initDatabase = async () => {
-  if (Platform.OS === 'web' || !SQLite) {
+  if (Platform.OS === 'web') {
     console.log('Running on web - using in-memory storage');
     return null;
   }
   
+  const SQLiteModule = getSQLite();
+  if (!SQLiteModule) {
+    console.log('SQLite not available - using in-memory storage');
+    return null;
+  }
+  
   try {
-    db = await SQLite.openDatabaseAsync('resumeBuilder.db');
+    db = await SQLiteModule.openDatabaseAsync('resumeBuilder.db');
     
     // Create tables
     await db.execAsync(`
