@@ -110,13 +110,30 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.uploadLink}
+          onPress={() => router.push('/upload-resume')}
+        >
+          <Ionicons name="cloud-upload" size={20} color="#007AFF" />
+          <Text style={styles.uploadLinkText}>Upload Resume</Text>
+        </TouchableOpacity>
+      </View>
+
       {resumes.length === 0 ? (
         <View style={styles.emptyState}>
           <Ionicons name="documents-outline" size={80} color="#C7C7CC" />
           <Text style={styles.emptyTitle}>No Resumes Yet</Text>
           <Text style={styles.emptySubtitle}>
-            Create your first resume to get started
+            Create your first resume or upload an existing one
           </Text>
+          <TouchableOpacity
+            style={styles.uploadButton}
+            onPress={() => router.push('/upload-resume')}
+          >
+            <Ionicons name="cloud-upload" size={20} color="#007AFF" />
+            <Text style={styles.uploadButtonText}>Upload Resume</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <FlatList
