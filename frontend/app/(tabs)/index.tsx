@@ -172,6 +172,23 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F2F2F7',
   },
+  header: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E5EA',
+    alignItems: 'flex-end',
+  },
+  uploadLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  uploadLinkText: {
+    fontSize: 16,
+    color: '#007AFF',
+    fontWeight: '600',
+  },
   listContent: {
     padding: 16,
   },
