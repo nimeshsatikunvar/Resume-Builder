@@ -82,3 +82,7 @@ android-sdk/
 # Do NOT ignore .env files as they are auto-updated by Emergent during deployment
 # *.env
 # *.env.*
+-e 
+# Environment files
+*.env
+*.env.*
