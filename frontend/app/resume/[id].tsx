@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -30,6 +30,7 @@ import LocalAIService from '../../services/LocalAIService';
 import ExperienceForm from '../../components/ExperienceForm';
 import EducationForm from '../../components/EducationForm';
 import SkillsForm from '../../components/SkillsForm';
+import AdScreen from '../../components/AdScreen';
 
 export default function ResumeEditorScreen() {
   const { id } = useLocalSearchParams();
@@ -47,6 +48,11 @@ export default function ResumeEditorScreen() {
   const [showEducationForm, setShowEducationForm] = useState(false);
   const [showSkillsForm, setShowSkillsForm] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
+
+  // Ad screen state for PDF download
+  const [showDownloadAd, setShowDownloadAd] = useState(false);
+  const [pendingPDFHtml, setPendingPDFHtml] = useState<string | null>(null);
+  const [pendingPDFTitle, setPendingPDFTitle] = useState<string>('');
 
   useEffect(() => {
     loadResumeData();
@@ -203,80 +209,104 @@ export default function ResumeEditorScreen() {
     );
   };
 
+  // Build PDF HTML content
+  const buildPDFHtml = () => {
+    let html = `
+      <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 40px; }
+            h1 { color: #333; border-bottom: 2px solid #007AFF; padding-bottom: 10px; }
+            h2 { color: #007AFF; margin-top: 20px; }
+            .section { margin-bottom: 20px; }
+            .item { margin-bottom: 15px; }
+            .item-title { font-weight: bold; font-size: 16px; }
+            .item-subtitle { color: #666; font-size: 14px; }
+            .item-description { margin-top: 5px; font-size: 14px; line-height: 1.5; }
+          </style>
+        </head>
+        <body>
+          <h1>${title}</h1>
+    `;
+
+    if (experiences.length > 0) {
+      html += '<div class="section"><h2>Experience</h2>';
+      experiences.forEach(exp => {
+        html += `
+          <div class="item">
+            <div class="item-title">${exp.title}</div>
+            <div class="item-subtitle">${exp.company} ${exp.location ? '• ' + exp.location : ''}</div>
+            <div class="item-subtitle">${exp.start_date || ''} ${exp.end_date ? '- ' + exp.end_date : exp.current ? '- Present' : ''}</div>
+            <div class="item-description">${exp.description || ''}</div>
+          </div>
+        `;
+      });
+      html += '</div>';
+    }
+
+    if (education.length > 0) {
+      html += '<div class="section"><h2>Education</h2>';
+      education.forEach(edu => {
+        html += `
+          <div class="item">
+            <div class="item-title">${edu.degree}</div>
+            <div class="item-subtitle">${edu.institution} ${edu.location ? '• ' + edu.location : ''}</div>
+            <div class="item-subtitle">${edu.start_date || ''} ${edu.end_date ? '- ' + edu.end_date : ''}</div>
+            <div class="item-description">${edu.description || ''}</div>
+          </div>
+        `;
+      });
+      html += '</div>';
+    }
+
+    if (skills.length > 0) {
+      html += '<div class="section"><h2>Skills</h2>';
+      skills.forEach(skill => {
+        html += `
+          <div class="item">
+            <div class="item-title">${skill.category}</div>
+            <div class="item-description">${skill.skills_list}</div>
+          </div>
+        `;
+      });
+      html += '</div>';
+    }
+
+    html += '</body></html>';
+    return html;
+  };
+
+  // Start PDF generation with ad screen
   const generatePDF = async () => {
     try {
-      // Dynamically import PDF service
-      const { generatePDF: generatePDFFile } = await import('../../services/pdfServiceWrapper');
-      
-      let html = `
-        <html>
-          <head>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 40px; }
-              h1 { color: #333; border-bottom: 2px solid #007AFF; padding-bottom: 10px; }
-              h2 { color: #007AFF; margin-top: 20px; }
-              .section { margin-bottom: 20px; }
-              .item { margin-bottom: 15px; }
-              .item-title { font-weight: bold; font-size: 16px; }
-              .item-subtitle { color: #666; font-size: 14px; }
-              .item-description { margin-top: 5px; font-size: 14px; line-height: 1.5; }
-            </style>
-          </head>
-          <body>
-            <h1>${title}</h1>
-      `;
-
-      if (experiences.length > 0) {
-        html += '<div class="section"><h2>Experience</h2>';
-        experiences.forEach(exp => {
-          html += `
-            <div class="item">
-              <div class="item-title">${exp.title}</div>
-              <div class="item-subtitle">${exp.company} ${exp.location ? '• ' + exp.location : ''}</div>
-              <div class="item-subtitle">${exp.start_date || ''} ${exp.end_date ? '- ' + exp.end_date : exp.current ? '- Present' : ''}</div>
-              <div class="item-description">${exp.description || ''}</div>
-            </div>
-          `;
-        });
-        html += '</div>';
-      }
-
-      if (education.length > 0) {
-        html += '<div class="section"><h2>Education</h2>';
-        education.forEach(edu => {
-          html += `
-            <div class="item">
-              <div class="item-title">${edu.degree}</div>
-              <div class="item-subtitle">${edu.institution} ${edu.location ? '• ' + edu.location : ''}</div>
-              <div class="item-subtitle">${edu.start_date || ''} ${edu.end_date ? '- ' + edu.end_date : ''}</div>
-              <div class="item-description">${edu.description || ''}</div>
-            </div>
-          `;
-        });
-        html += '</div>';
-      }
-
-      if (skills.length > 0) {
-        html += '<div class="section"><h2>Skills</h2>';
-        skills.forEach(skill => {
-          html += `
-            <div class="item">
-              <div class="item-title">${skill.category}</div>
-              <div class="item-description">${skill.skills_list}</div>
-            </div>
-          `;
-        });
-        html += '</div>';
-      }
-
-      html += '</body></html>';
-
-      await generatePDFFile(html, `resume_${title}`);
+      const html = buildPDFHtml();
+      setPendingPDFHtml(html);
+      setPendingPDFTitle(`resume_${title}`);
+      setShowDownloadAd(true);
     } catch (error) {
-      console.error('PDF generation error:', error);
-      Alert.alert('Error', 'Failed to generate PDF');
+      console.error('PDF preparation error:', error);
+      Alert.alert('Error', 'Failed to prepare PDF');
     }
   };
+
+  // Called when ad screen completes - actually generate the PDF
+  const handleDownloadAdComplete = useCallback(async () => {
+    setShowDownloadAd(false);
+    
+    if (pendingPDFHtml && pendingPDFTitle) {
+      try {
+        // Dynamically import PDF service
+        const { generatePDF: generatePDFFile } = await import('../../services/pdfServiceWrapper');
+        await generatePDFFile(pendingPDFHtml, pendingPDFTitle);
+      } catch (error) {
+        console.error('PDF generation error:', error);
+        Alert.alert('Error', 'Failed to generate PDF');
+      }
+    }
+    
+    setPendingPDFHtml(null);
+    setPendingPDFTitle('');
+  }, [pendingPDFHtml, pendingPDFTitle]);
 
   const handleExportDOCX = () => {
     if (!isPremium) {
@@ -368,6 +398,14 @@ export default function ResumeEditorScreen() {
             </View>
           ),
         }}
+      />
+
+      {/* PDF Download Ad Screen - 10 seconds */}
+      <AdScreen
+        visible={showDownloadAd}
+        type="download"
+        duration={10}
+        onComplete={handleDownloadAdComplete}
       />
       
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
