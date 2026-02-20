@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { getAllResumes, deleteResume, createResume } from '../../services/database';
+import { getAllResumes, deleteResume, createResume } from '../../services/databaseWrapper';
 import { useResumeStore } from '../../store/useResumeStore';
 
 export default function DashboardScreen() {

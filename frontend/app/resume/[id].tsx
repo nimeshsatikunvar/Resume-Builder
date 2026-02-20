@@ -26,7 +26,7 @@ import {
   deleteExperience,
   deleteEducation,
   deleteSkills,
-} from '../../services/database';
+} from '../../services/databaseWrapper';
 import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import { useResumeStore } from '../../store/useResumeStore';
 import LocalAIService from '../../services/LocalAIService';

@@ -12,7 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useResumeStore } from '../../store/useResumeStore';
 import LocalAIService from '../../services/LocalAIService';
-import { getResume, getExperiences, getEducation, getSkills } from '../../services/database';
+import { getResume, getExperiences, getEducation, getSkills } from '../../services/databaseWrapper';
 
 export default function MatchScreen() {
   const { resumes } = useResumeStore();
