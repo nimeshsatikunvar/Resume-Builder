@@ -1,7 +1,17 @@
 import * as SQLite from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 // Database instance
 let db: SQLite.SQLiteDatabase | null = null;
+
+// Web fallback - in-memory storage
+let webStorage: any = {
+  profiles: [],
+  resumes: [],
+  experiences: [],
+  education: [],
+  skills: [],
+};
 
 export const initDatabase = async () => {
   try {
