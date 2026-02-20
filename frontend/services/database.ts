@@ -1,14 +1,23 @@
 import { Platform } from 'react-native';
 
-// Conditionally import SQLite only on native platforms
+// Lazy-load SQLite only when needed on native platforms
 let SQLite: any = null;
-if (Platform.OS !== 'web') {
-  try {
-    SQLite = require('expo-sqlite');
-  } catch (e) {
-    console.warn('SQLite not available:', e);
+
+const getSQLite = () => {
+  if (Platform.OS === 'web') {
+    return null;
   }
-}
+  if (!SQLite) {
+    try {
+      // Use require with a dynamic variable to prevent Metro from bundling for web
+      const moduleName = 'expo' + '-' + 'sqlite';
+      SQLite = require(moduleName);
+    } catch (e) {
+      console.warn('SQLite not available:', e);
+    }
+  }
+  return SQLite;
+};
 
 // Database instance
 let db: any = null;
