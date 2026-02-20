@@ -1,19 +1,14 @@
-import html2pdf from 'html2pdf.js';
+// Simple web PDF service - for MVP, we'll show a message
+// In production, you could use jsPDF or similar
 
 export const generatePDF = async (html: string, fileName: string) => {
   try {
-    const opt = {
-      margin: 0.5,
-      filename: `${fileName.replace(/\s+/g, '_')}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-    };
+    // For MVP on web, we'll just show an alert
+    // You can add proper PDF generation later with jsPDF or another library
+    alert('PDF export is currently available on mobile devices only. Please use the iOS or Android app to export PDFs.');
     
-    await html2pdf().set(opt).from(html).save();
-    
-    console.log('PDF downloaded successfully');
-    return { filePath: 'Downloaded to browser' };
+    console.log('PDF requested for web - feature not available in MVP');
+    return { filePath: 'Web PDF not implemented in MVP' };
   } catch (error) {
     console.error('PDF generation error:', error);
     throw error;
