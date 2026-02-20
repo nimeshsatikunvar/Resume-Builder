@@ -13,8 +13,9 @@ export default function RootLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="resume/[id]" options={{ presentation: 'card' }} />
-      <Stack.Screen name="auth/login" />
-      <Stack.Screen name="auth/callback" />
+      <Stack.Screen name="auth/linkedin/login" />
+      <Stack.Screen name="auth/linkedin/callback" />
+      <Stack.Screen name="upload-resume" options={{ presentation: 'card' }} />
       <Stack.Screen name="profile/index" />
     </Stack>
   );
