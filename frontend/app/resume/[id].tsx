@@ -27,7 +27,7 @@ import {
   deleteEducation,
   deleteSkills,
 } from '../../services/databaseWrapper';
-import RNHTMLtoPDF from 'react-native-html-to-pdf';
+import { generatePDF as generatePDFFile } from '../../services/pdfServiceWrapper';
 import { useResumeStore } from '../../store/useResumeStore';
 import LocalAIService from '../../services/LocalAIService';
 
