@@ -21,8 +21,6 @@ import {
   addExperience,
   addEducation,
   addSkills,
-  updateExperience,
-  updateEducation,
   deleteExperience,
   deleteEducation,
   deleteSkills,
@@ -30,6 +28,9 @@ import {
 import { generatePDF as generatePDFFile } from '../../services/pdfServiceWrapper';
 import { useResumeStore } from '../../store/useResumeStore';
 import LocalAIService from '../../services/LocalAIService';
+import ExperienceForm from '../../components/ExperienceForm';
+import EducationForm from '../../components/EducationForm';
+import SkillsForm from '../../components/SkillsForm';
 
 export default function ResumeEditorScreen() {
   const { id } = useLocalSearchParams();
@@ -42,6 +43,11 @@ export default function ResumeEditorScreen() {
   const [education, setEducation] = useState<any[]>([]);
   const [skills, setSkills] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  const [showExperienceForm, setShowExperienceForm] = useState(false);
+  const [showEducationForm, setShowEducationForm] = useState(false);
+  const [showSkillsForm, setShowSkillsForm] = useState(false);
+  const [editingItem, setEditingItem] = useState<any>(null);
 
   useEffect(() => {
     loadResumeData();
@@ -79,90 +85,57 @@ export default function ResumeEditorScreen() {
   };
 
   const handleAddExperience = () => {
-    Alert.alert(
-      'Add Experience',
-      'Enter job title',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Add',
-          onPress: async () => {
-            try {
-              await addExperience({
-                resume_id: Number(id),
-                title: 'New Position',
-                company: 'Company Name',
-                description: 'Job description...',
-              });
-              await loadResumeData();
-            } catch (error) {
-              Alert.alert('Error', 'Failed to add experience');
-            }
-          },
-        },
-      ]
-    );
+    setEditingItem(null);
+    setShowExperienceForm(true);
+  };
+
+  const handleSubmitExperience = async (experienceData: any) => {
+    try {
+      await addExperience({
+        resume_id: Number(id),
+        ...experienceData,
+      });
+      await loadResumeData();
+      setShowExperienceForm(false);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to add experience');
+    }
   };
 
   const handleAddEducation = () => {
-    Alert.alert(
-      'Add Education',
-      '',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Add',
-          onPress: async () => {
-            try {
-              await addEducation({
-                resume_id: Number(id),
-                degree: 'Degree',
-                institution: 'Institution Name',
-                description: 'Details...',
-              });
-              await loadResumeData();
-            } catch (error) {
-              Alert.alert('Error', 'Failed to add education');
-            }
-          },
-        },
-      ]
-    );
+    setEditingItem(null);
+    setShowEducationForm(true);
+  };
+
+  const handleSubmitEducation = async (educationData: any) => {
+    try {
+      await addEducation({
+        resume_id: Number(id),
+        ...educationData,
+      });
+      await loadResumeData();
+      setShowEducationForm(false);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to add education');
+    }
   };
 
   const handleAddSkills = () => {
-    Alert.prompt(
-      'Add Skills Category',
-      'Enter category name (e.g., Technical Skills)',
-      async (category) => {
-        if (category && category.trim()) {
-          Alert.prompt(
-            'Add Skills',
-            'Enter skills separated by commas',
-            async (skillsList) => {
-              if (skillsList && skillsList.trim()) {
-                try {
-                  await addSkills({
-                    resume_id: Number(id),
-                    category: category.trim(),
-                    skills_list: skillsList.trim(),
-                  });
-                  await loadResumeData();
-                } catch (error) {
-                  Alert.alert('Error', 'Failed to add skills');
-                }
-              }
-            }
-          );
-        }
-      }
-    );
+    setEditingItem(null);
+    setShowSkillsForm(true);
+  };
+
+  const handleSubmitSkills = async (skillsData: any) => {
+    try {
+      await addSkills({
+        resume_id: Number(id),
+        ...skillsData,
+      });
+      await loadResumeData();
+      setShowSkillsForm(false);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to add skills');
+    }
   };
 
   const handleDeleteExperience = (expId: number) => {
@@ -233,7 +206,6 @@ export default function ResumeEditorScreen() {
 
   const generatePDF = async () => {
     try {
-      // Build HTML for PDF
       let html = `
         <html>
           <head>
@@ -252,7 +224,6 @@ export default function ResumeEditorScreen() {
             <h1>${title}</h1>
       `;
 
-      // Add experiences
       if (experiences.length > 0) {
         html += '<div class="section"><h2>Experience</h2>';
         experiences.forEach(exp => {
@@ -268,7 +239,6 @@ export default function ResumeEditorScreen() {
         html += '</div>';
       }
 
-      // Add education
       if (education.length > 0) {
         html += '<div class="section"><h2>Education</h2>';
         education.forEach(edu => {
@@ -284,7 +254,6 @@ export default function ResumeEditorScreen() {
         html += '</div>';
       }
 
-      // Add skills
       if (skills.length > 0) {
         html += '<div class="section"><h2>Skills</h2>';
         skills.forEach(skill => {
@@ -300,7 +269,6 @@ export default function ResumeEditorScreen() {
 
       html += '</body></html>';
 
-      // Generate PDF using platform-specific service
       await generatePDFFile(html, `resume_${title}`);
     } catch (error) {
       console.error('PDF generation error:', error);
@@ -332,7 +300,6 @@ export default function ResumeEditorScreen() {
           try {
             const parsed = LocalAIService.parseLinkedInText(text);
             
-            // Add parsed experiences
             for (const exp of parsed.experiences) {
               await addExperience({
                 resume_id: Number(id),
@@ -342,7 +309,6 @@ export default function ResumeEditorScreen() {
               });
             }
             
-            // Add parsed education
             for (const edu of parsed.education) {
               await addEducation({
                 resume_id: Number(id),
@@ -351,7 +317,6 @@ export default function ResumeEditorScreen() {
               });
             }
             
-            // Add parsed skills
             if (parsed.skills.length > 0) {
               await addSkills({
                 resume_id: Number(id),
@@ -398,16 +363,12 @@ export default function ResumeEditorScreen() {
               <TouchableOpacity onPress={generatePDF}>
                 <Ionicons name="download-outline" size={24} color="#007AFF" />
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleExportDOCX}>
-                <Ionicons name="document-text-outline" size={24} color="#007AFF" />
-              </TouchableOpacity>
             </View>
           ),
         }}
       />
       
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        {/* Title Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Resume Title</Text>
           <TextInput
@@ -420,7 +381,6 @@ export default function ResumeEditorScreen() {
           />
         </View>
 
-        {/* Quick Actions */}
         <View style={styles.quickActions}>
           <TouchableOpacity
             style={styles.quickActionButton}
@@ -431,7 +391,6 @@ export default function ResumeEditorScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Experience Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Experience</Text>
@@ -459,9 +418,11 @@ export default function ResumeEditorScreen() {
               )}
             </View>
           ))}
+          {experiences.length === 0 && (
+            <Text style={styles.emptyText}>No experience added yet</Text>
+          )}
         </View>
 
-        {/* Education Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Education</Text>
@@ -489,9 +450,11 @@ export default function ResumeEditorScreen() {
               )}
             </View>
           ))}
+          {education.length === 0 && (
+            <Text style={styles.emptyText}>No education added yet</Text>
+          )}
         </View>
 
-        {/* Skills Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Skills</Text>
@@ -510,8 +473,32 @@ export default function ResumeEditorScreen() {
               <Text style={styles.cardDescription}>{skill.skills_list}</Text>
             </View>
           ))}
+          {skills.length === 0 && (
+            <Text style={styles.emptyText}>No skills added yet</Text>
+          )}
         </View>
       </ScrollView>
+
+      <ExperienceForm
+        visible={showExperienceForm}
+        experience={editingItem}
+        onSubmit={handleSubmitExperience}
+        onCancel={() => setShowExperienceForm(false)}
+      />
+
+      <EducationForm
+        visible={showEducationForm}
+        education={editingItem}
+        onSubmit={handleSubmitEducation}
+        onCancel={() => setShowEducationForm(false)}
+      />
+
+      <SkillsForm
+        visible={showSkillsForm}
+        skills={editingItem}
+        onSubmit={handleSubmitSkills}
+        onCancel={() => setShowSkillsForm(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -526,6 +513,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
+    paddingBottom: 40,
   },
   section: {
     marginBottom: 24,
@@ -606,5 +594,12 @@ const styles = StyleSheet.create({
     color: '#333',
     marginTop: 8,
     lineHeight: 20,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#8E8E93',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    paddingVertical: 16,
   },
 });
