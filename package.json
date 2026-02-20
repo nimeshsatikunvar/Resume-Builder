@@ -9,5 +9,8 @@
     "eas:build:android": "cd frontend && npx eas build --platform android",
     "eas:build:ios": "cd frontend && npx eas build --platform ios",
     "frontend:start": "cd frontend && npx expo start"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   }
 }
