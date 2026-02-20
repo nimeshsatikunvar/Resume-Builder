@@ -42,6 +42,9 @@ class StatusCheckCreate(BaseModel):
 class ATSRequest(BaseModel):
     resume_data: Dict[str, Any]
 
+class ImproveTextRequest(BaseModel):
+    text: str
+
 # Existing routes
 @api_router.get("/")
 async def root():
