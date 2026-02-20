@@ -1,8 +1,13 @@
-import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
 
+// Conditionally import SQLite only on native platforms
+let SQLite: any = null;
+if (Platform.OS !== 'web') {
+  SQLite = require('expo-sqlite');
+}
+
 // Database instance
-let db: SQLite.SQLiteDatabase | null = null;
+let db: any = null;
 
 // Web fallback - in-memory storage
 let webStorage: any = {
@@ -11,9 +16,21 @@ let webStorage: any = {
   experiences: [],
   education: [],
   skills: [],
+  nextIds: {
+    profiles: 1,
+    resumes: 1,
+    experiences: 1,
+    education: 1,
+    skills: 1,
+  },
 };
 
 export const initDatabase = async () => {
+  if (Platform.OS === 'web') {
+    console.log('Running on web - using in-memory storage');
+    return null;
+  }
+  
   try {
     db = await SQLite.openDatabaseAsync('resumeBuilder.db');
     
