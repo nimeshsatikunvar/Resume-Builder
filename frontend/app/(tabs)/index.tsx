@@ -1,168 +1,188 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  FlatList,
+  ScrollView,
   TouchableOpacity,
-  Alert,
-  RefreshControl,
+  Image,
+  TextInput,
+  Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { getAllResumes, deleteResume, createResume } from '../../services/databaseWrapper';
-import { useResumeStore } from '../../store/useResumeStore';
-import InputModal from '../../components/InputModal';
+import { LinearGradient } from 'expo-linear-gradient';
 
-export default function DashboardScreen() {
+const { width } = Dimensions.get('window');
+
+export default function HomeScreen() {
   const router = useRouter();
-  const { resumes, setResumes } = useResumeStore();
-  const [refreshing, setRefreshing] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-
-  useEffect(() => {
-    loadResumes();
-  }, []);
-
-  const loadResumes = async () => {
-    try {
-      const data = await getAllResumes();
-      setResumes(data as any[]);
-    } catch (error) {
-      console.error('Error loading resumes:', error);
-      Alert.alert('Error', 'Failed to load resumes');
-    }
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadResumes();
-    setRefreshing(false);
-  };
-
-  const handleCreateResume = async (title: string) => {
-    try {
-      const id = await createResume({ title });
-      await loadResumes();
-      setShowCreateModal(false);
-      router.push(`/resume/${id}`);
-    } catch (error) {
-      console.error('Error creating resume:', error);
-      Alert.alert('Error', 'Failed to create resume');
-    }
-  };
-
-  const handleDeleteResume = (id: number, title: string) => {
-    Alert.alert(
-      'Delete Resume',
-      `Are you sure you want to delete "${title}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteResume(id);
-              await loadResumes();
-            } catch (error) {
-              console.error('Error deleting resume:', error);
-              Alert.alert('Error', 'Failed to delete resume');
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const renderResumeItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      style={styles.resumeCard}
-      onPress={() => router.push(`/resume/${item.id}`)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.resumeHeader}>
-        <Ionicons name="document-text" size={32} color="#007AFF" />
-        <View style={styles.resumeInfo}>
-          <Text style={styles.resumeTitle}>{item.title}</Text>
-          <Text style={styles.resumeDate}>
-            Updated {new Date(item.updated_at).toLocaleDateString()}
-          </Text>
-        </View>
-      </View>
-      
-      <View style={styles.resumeActions}>
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={() => router.push(`/resume/${item.id}`)}
-        >
-          <Ionicons name="pencil" size={20} color="#007AFF" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={() => handleDeleteResume(item.id, item.title)}
-        >
-          <Ionicons name="trash" size={20} color="#FF3B30" />
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
-  );
 
   return (
     <View style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.uploadLink}
-          onPress={() => router.push('/upload-resume')}
-        >
-          <Ionicons name="cloud-upload" size={20} color="#007AFF" />
-          <Text style={styles.uploadLinkText}>Upload Resume</Text>
-        </TouchableOpacity>
-      </View>
-
-      {resumes.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="documents-outline" size={80} color="#C7C7CC" />
-          <Text style={styles.emptyTitle}>No Resumes Yet</Text>
-          <Text style={styles.emptySubtitle}>
-            Create your first resume or upload an existing one
-          </Text>
-          <TouchableOpacity
-            style={styles.uploadButton}
-            onPress={() => router.push('/upload-resume')}
-          >
-            <Ionicons name="cloud-upload" size={20} color="#007AFF" />
-            <Text style={styles.uploadButtonText}>Upload Resume</Text>
+        <View style={styles.headerTop}>
+          <TouchableOpacity style={styles.headerButton}>
+            <Ionicons name="bulb-outline" size={24} color="#fff" />
+            <Text style={styles.headerButtonText}>Tips</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Resume It</Text>
+          <TouchableOpacity style={styles.headerButton}>
+            <Ionicons name="diamond-outline" size={24} color="#fff" />
+            <Text style={styles.headerButtonText}>PRO</Text>
           </TouchableOpacity>
         </View>
-      ) : (
-        <FlatList
-          data={resumes}
-          renderItem={renderResumeItem}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-        />
-      )}
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => setShowCreateModal(true)}
-        activeOpacity={0.8}
+        {/* Search Bar */}
+        <View style={styles.searchContainer}>
+          <Ionicons name="search" size={20} color="#999" style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search templates or history"
+            placeholderTextColor="#999"
+          />
+          <TouchableOpacity>
+            <Ionicons name="mic-outline" size={20} color="#999" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        <Ionicons name="add" size={32} color="#fff" />
-      </TouchableOpacity>
+        {/* Action Cards */}
+        <View style={styles.actionGrid}>
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => router.push('/create-resume-options')}
+          >
+            <View style={[styles.iconBox, { backgroundColor: '#E3F2FD' }]}>
+              <Ionicons name="document-text" size={28} color="#42A5F5" />
+            </View>
+            <Text style={styles.actionText}>Create{'\n'}Resume</Text>
+          </TouchableOpacity>
 
-      <InputModal
-        visible={showCreateModal}
-        title="New Resume"
-        message="Enter a title for your resume"
-        placeholder="e.g., Software Engineer Resume"
-        onSubmit={handleCreateResume}
-        onCancel={() => setShowCreateModal(false)}
-      />
+          <TouchableOpacity style={styles.actionCard}>
+            <View style={[styles.iconBox, { backgroundColor: '#E8EAF6' }]}>
+              <Ionicons name="mail" size={28} color="#5C6BC0" />
+            </View>
+            <Text style={styles.actionText}>Create{'\n'}Cover Letter</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => router.push('/upload-resume')}
+          >
+            <View style={[styles.iconBox, { backgroundColor: '#E3F2FD' }]}>
+              <Ionicons name="sparkles" size={28} color="#42A5F5" />
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>AI</Text>
+              </View>
+            </View>
+            <Text style={styles.actionText}>Quick AI{'\n'}Resume</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionCard}>
+            <View style={[styles.iconBox, { backgroundColor: '#E8EAF6' }]}>
+              <Ionicons name="pencil" size={28} color="#5C6BC0" />
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>AI</Text>
+              </View>
+            </View>
+            <Text style={styles.actionText}>Quick AI{'\n'}Cover Letter</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Resume Templates */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Resume Templates</Text>
+            <TouchableOpacity>
+              <Text style={styles.seeAllText}>See all</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.templateList}>
+            <View style={styles.templateItem}>
+              <View style={styles.templatePreviewPlaceholder}>
+                 {/* Placeholder for template image */}
+                 <View style={{height: 10, width: 40, backgroundColor: '#E0E0E0', marginBottom: 4}} />
+                 <View style={{height: 4, width: '80%', backgroundColor: '#E0E0E0', marginBottom: 2}} />
+                 <View style={{height: 4, width: '90%', backgroundColor: '#E0E0E0', marginBottom: 2}} />
+                 <View style={{height: 4, width: '60%', backgroundColor: '#E0E0E0'}} />
+              </View>
+              <Text style={styles.templateName}>Original</Text>
+            </View>
+
+            <View style={styles.templateItem}>
+              <View style={styles.templatePreviewPlaceholder}>
+                 <View style={{alignSelf: 'center', height: 10, width: 40, backgroundColor: '#E0E0E0', marginBottom: 8}} />
+                 <View style={{height: 4, width: '100%', backgroundColor: '#E0E0E0', marginBottom: 4}} />
+                 <View style={{height: 4, width: '100%', backgroundColor: '#E0E0E0'}} />
+              </View>
+              <Text style={styles.templateName}>Linear</Text>
+            </View>
+
+            <View style={styles.templateItem}>
+              <View style={styles.templatePreviewPlaceholder}>
+                 <View style={{height: 20, width: '100%', backgroundColor: '#E0E0E0', marginBottom: 4}} />
+                 <View style={{flexDirection: 'row', gap: 4}}>
+                    <View style={{flex: 1, height: 40, backgroundColor: '#E0E0E0'}} />
+                    <View style={{flex: 2, height: 40, backgroundColor: '#E0E0E0'}} />
+                 </View>
+              </View>
+              <Text style={styles.templateName}>Bold</Text>
+            </View>
+          </ScrollView>
+        </View>
+
+        {/* Send Quick Mail */}
+        <TouchableOpacity style={styles.quickMailCard}>
+          <View style={styles.quickMailIcon}>
+            <Ionicons name="mail-unread" size={24} color="#fff" />
+          </View>
+          <View style={styles.quickMailContent}>
+            <Text style={styles.quickMailTitle}>Send Quick Mail</Text>
+            <Text style={styles.quickMailSubtitle}>Just a click away to send your resume and cover letter</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#999" />
+        </TouchableOpacity>
+
+        {/* Cover Letter Templates */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Cover Letter Templates</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.templateList}>
+            <View style={styles.templateItem}>
+              <View style={[styles.templatePreviewPlaceholder, { backgroundColor: '#E3F2FD' }]}>
+                 <View style={{width: 4, height: '100%', backgroundColor: '#2196F3', position: 'absolute', left: 0}} />
+              </View>
+            </View>
+            <View style={styles.templateItem}>
+              <View style={styles.templatePreviewPlaceholder} />
+            </View>
+          </ScrollView>
+        </View>
+
+        {/* Bottom padding for FAB */}
+        <View style={{ height: 80 }} />
+      </ScrollView>
+
+      {/* Floating Chat Bubble */}
+      <TouchableOpacity
+        style={styles.chatBubble}
+        activeOpacity={0.9}
+        onPress={() => router.push('/chatbot')}
+      >
+        <View style={styles.chatMessage}>
+          <Text style={styles.chatMessageText}>Hey There! 👋{'\n'}I am your Resume Genie</Text>
+        </View>
+        <View style={styles.chatIconContainer}>
+          <Ionicons name="happy" size={32} color="#fff" />
+        </View>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -170,116 +190,215 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: '#fff',
   },
   header: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5EA',
-    alignItems: 'flex-end',
+    backgroundColor: '#4285F4', // Blue header
+    paddingTop: 50,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
-  uploadLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  uploadLinkText: {
-    fontSize: 16,
-    color: '#007AFF',
-    fontWeight: '600',
-  },
-  listContent: {
-    padding: 16,
-  },
-  resumeCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 20,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  headerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    gap: 4,
+  },
+  headerButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    color: '#333',
+  },
+  content: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+  },
+  actionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  actionCard: {
+    width: (width - 60) / 4, // 4 items per row roughly
+    alignItems: 'center',
+  },
+  iconBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    position: 'relative',
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: '#FFD700',
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  badgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  actionText: {
+    fontSize: 12,
+    textAlign: 'center',
+    color: '#333',
+    lineHeight: 16,
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  seeAllText: {
+    color: '#999',
+    fontSize: 14,
+  },
+  templateList: {
+    flexDirection: 'row',
+    marginLeft: -4, // Adjust for padding
+  },
+  templateItem: {
+    marginRight: 16,
+    width: 120,
+  },
+  templatePreviewPlaceholder: {
+    width: 120,
+    height: 160,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    padding: 12,
+  },
+  templateName: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+  },
+  quickMailCard: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  quickMailIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#4285F4',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  quickMailContent: {
+    flex: 1,
+  },
+  quickMailTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 4,
+  },
+  quickMailSubtitle: {
+    fontSize: 12,
+    color: '#999',
+    lineHeight: 16,
+  },
+  chatBubble: {
+    position: 'absolute',
+    bottom: 24,
+    right: 20,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+  },
+  chatMessage: {
+    backgroundColor: '#fff',
+    padding: 12,
+    borderRadius: 12,
+    marginRight: 8,
+    marginBottom: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
-  resumeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
+  chatMessageText: {
+    fontSize: 12,
+    color: '#333',
   },
-  resumeInfo: {
-    marginLeft: 12,
-    flex: 1,
-  },
-  resumeTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#000',
-    marginBottom: 4,
-  },
-  resumeDate: {
-    fontSize: 14,
-    color: '#8E8E93',
-  },
-  resumeActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  actionButton: {
-    padding: 8,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-  },
-  emptyTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#000',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptySubtitle: {
-    fontSize: 16,
-    color: '#8E8E93',
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  uploadButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    marginTop: 16,
-  },
-  uploadButtonText: {
-    fontSize: 16,
-    color: '#fff',
-    fontWeight: '600',
-  },
-  fab: {
-    position: 'absolute',
-    right: 24,
-    bottom: 24,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#007AFF',
+  chatIconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#4285F4',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 6,
   },
 });

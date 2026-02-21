@@ -1,5 +1,6 @@
 import { Platform, NativeModules } from 'react-native';
 import Constants from 'expo-constants';
+import * as GeminiNano from 'gemini-nano';
 
 // Resume Writer System Instructions (Pre-configured "Brain")
 const RESUME_SYSTEM_INSTRUCTIONS = `
@@ -17,6 +18,13 @@ You are an ATS (Applicant Tracking System) optimization expert.
 Analyze resumes for ATS compatibility and provide scores and feedback.
 Consider: keyword optimization, format simplicity, clear headings, quantifiable achievements, professional summary.
 Return structured JSON with ats_score (0-100), strengths, improvements, missing_keywords, formatting_issues.
+`;
+
+const CHAT_SYSTEM_INSTRUCTIONS = `
+You are 'Resume Genie', an expert AI resume assistant.
+Your goal is to help users write better resumes and cover letters.
+Keep answers concise, professional, and encouraging.
+If asked about the app, you are a local-first resume builder.
 `;
 
 interface AIResult {
@@ -58,24 +66,17 @@ class OnDeviceAIService {
 
     try {
       if (Platform.OS === 'android') {
-        // Check for Gemini Nano availability via NativeModules
-        // This requires a custom native module to be implemented
-        const { GeminiNano } = NativeModules;
-        if (GeminiNano) {
-          try {
-            const isAvailable = await GeminiNano.checkAvailability();
-            this.geminiNanoAvailable = isAvailable;
-            if (isAvailable) {
-              await GeminiNano.initialize();
-              console.log('Gemini Nano initialized successfully');
-            }
-          } catch (e) {
-            console.log('Gemini Nano not available on this device:', e);
-            this.geminiNanoAvailable = false;
-          }
+        try {
+          // Initialize Gemini Nano module
+          await GeminiNano.initialize();
+          this.geminiNanoAvailable = true;
+          console.log('Gemini Nano initialized successfully');
+        } catch (e) {
+          console.log('Gemini Nano not available or failed to initialize:', e);
+          this.geminiNanoAvailable = false;
         }
       } else if (Platform.OS === 'ios') {
-        // Check for Core ML availability
+        // Check for Core ML availability (Legacy Native Module for now)
         const { CoreMLResume } = NativeModules;
         if (CoreMLResume) {
           try {
@@ -129,7 +130,6 @@ class OnDeviceAIService {
     // Try on-device AI first
     if (Platform.OS === 'android' && this.geminiNanoAvailable) {
       try {
-        const { GeminiNano } = NativeModules;
         const prompt = `${RESUME_SYSTEM_INSTRUCTIONS}\n\nTask: Improve this: ${text}`;
         const result = await GeminiNano.generateContent(prompt);
         return { success: true, data: result, source: 'on-device' };
@@ -183,7 +183,6 @@ class OnDeviceAIService {
     // Try on-device AI first
     if (Platform.OS === 'android' && this.geminiNanoAvailable) {
       try {
-        const { GeminiNano } = NativeModules;
         const prompt = `${ATS_SYSTEM_INSTRUCTIONS}\n\nAnalyze this resume data:\n${JSON.stringify(resumeData, null, 2)}`;
         const result = await GeminiNano.generateContent(prompt);
         
@@ -230,6 +229,36 @@ class OnDeviceAIService {
     } catch (error: any) {
       return { success: false, error: error.message, source: 'cloud' };
     }
+  }
+
+  /**
+   * Chat with Resume Genie
+   */
+  async chat(message: string, context?: string): Promise<AIResult> {
+    await this.initialize();
+
+    if (Platform.OS === 'android' && this.geminiNanoAvailable) {
+      try {
+        const prompt = `${CHAT_SYSTEM_INSTRUCTIONS}\n\nContext: ${context || 'None'}\n\nUser: ${message}\nGenie:`;
+        const result = await GeminiNano.generateContent(prompt);
+        return { success: true, data: result, source: 'on-device' };
+      } catch (error) {
+        console.log('Gemini Nano chat failed, falling back to cloud:', error);
+      }
+    }
+
+    // Fallback to cloud chat (simulated or real endpoint)
+    return this.chatCloud(message, context);
+  }
+
+  private async chatCloud(message: string, context?: string): Promise<AIResult> {
+    // TODO: Implement actual cloud chat endpoint if needed.
+    // For now, return a simple fallback response.
+    return {
+      success: true,
+      data: "I'm having trouble connecting to my brain right now, but I'm here to help! (Cloud connection unavailable)",
+      source: 'cloud'
+    };
   }
 
   /**
