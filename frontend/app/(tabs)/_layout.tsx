@@ -1,35 +1,55 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { View, Text } from 'react-native';
+
+const TabIcon = ({ name, color, focused, label }: { name: any; color: string; focused: boolean; label: string }) => (
+  <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+    <Ionicons name={name} size={24} color={color} />
+    <Text style={{ fontSize: 10, color: color, marginTop: 4 }}>{label}</Text>
+  </View>
+);
 
 export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#007AFF',
-        tabBarInactiveTintColor: '#8E8E93',
-        headerShown: true,
+        tabBarActiveTintColor: '#4285F4',
+        tabBarInactiveTintColor: '#999',
+        headerShown: false,
         tabBarStyle: {
           backgroundColor: '#fff',
           borderTopWidth: 1,
-          borderTopColor: '#E5E5EA',
+          borderTopColor: '#EEEEEE',
+          height: 80,
+          paddingTop: 12,
         },
+        tabBarShowLabel: false,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'My Resumes',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="documents-outline" size={size} color={color} />
+          title: 'Home',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "home" : "home-outline"} color={color} focused={focused} label="Home" />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "time" : "time-outline"} color={color} focused={focused} label="History" />
           ),
         }}
       />
       <Tabs.Screen
         name="match"
         options={{
-          title: 'JD Match',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="analytics-outline" size={size} color={color} />
+          title: 'Tailored CV',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "document" : "document-outline"} color={color} focused={focused} label="Tailored CV" />
           ),
         }}
       />
@@ -37,8 +57,8 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: 'Settings',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "settings" : "settings-outline"} color={color} focused={focused} label="Settings" />
           ),
         }}
       />
